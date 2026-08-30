@@ -1,0 +1,162 @@
+/* Thomson Parabola Analyzer -- restrained dark scientific theme.
+   Neutral navy/gray, muted cyan/blue accents, no gradients, no neon. */
+
+* {
+    font-family: "Segoe UI", "Inter", "Arial", sans-serif;
+    font-size: 12px;
+    color: #d8dee9;
+}
+
+QMainWindow, QDialog, QWidget {
+    background-color: #1b2028;
+}
+
+QMenuBar {
+    background-color: #1b2028;
+    border-bottom: 1px solid #2c3340;
+}
+QMenuBar::item:selected { background-color: #2a3140; }
+
+QMenu {
+    background-color: #232a35;
+    border: 1px solid #2c3340;
+}
+QMenu::item:selected { background-color: #2f6fb0; color: #ffffff; }
+
+QToolBar {
+    background-color: #1e2530;
+    border: none;
+    spacing: 3px;
+    padding: 3px;
+}
+QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 4px 8px;
+}
+QToolButton:hover { background-color: #2a3140; border: 1px solid #384258; }
+QToolButton:checked { background-color: #2f6fb0; color: #ffffff; }
+
+QStatusBar { background-color: #1e2530; border-top: 1px solid #2c3340; }
+
+QDockWidget {
+    titlebar-close-icon: none;
+    color: #aeb8c8;
+}
+QDockWidget::title {
+    background-color: #232a35;
+    padding: 5px 8px;
+    border-bottom: 1px solid #2c3340;
+    font-weight: 600;
+}
+
+QGroupBox {
+    border: 1px solid #2c3340;
+    border-radius: 4px;
+    margin-top: 14px;
+    padding-top: 6px;
+    font-weight: 600;
+    color: #9fb4cc;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 8px;
+    padding: 0 4px;
+}
+
+QTabWidget::pane { border: 1px solid #2c3340; top: -1px; }
+QTabBar::tab {
+    background: #1e2530;
+    padding: 6px 14px;
+    border: 1px solid #2c3340;
+    border-bottom: none;
+}
+QTabBar::tab:selected { background: #263042; color: #ffffff; }
+QTabBar::tab:!selected { margin-top: 2px; }
+
+QPushButton {
+    background-color: #2a3140;
+    border: 1px solid #394258;
+    border-radius: 4px;
+    padding: 6px 14px;
+}
+QPushButton:hover { background-color: #333d52; border-color: #4a5b78; }
+QPushButton:pressed { background-color: #23293480; }
+QPushButton:disabled { color: #5b6472; background-color: #232935; }
+
+QPushButton#primaryAction {
+    background-color: #2f6fb0;
+    border-color: #3a82c9;
+    color: #ffffff;
+    font-weight: 600;
+}
+QPushButton#primaryAction:hover { background-color: #3a82c9; }
+
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {
+    background-color: #161b23;
+    border: 1px solid #2c3340;
+    border-radius: 3px;
+    padding: 3px 6px;
+    selection-background-color: #2f6fb0;
+}
+QComboBox QAbstractItemView {
+    background-color: #232a35;
+    border: 1px solid #2c3340;
+    selection-background-color: #2f6fb0;
+}
+
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 14px; height: 14px;
+}
+
+QTableWidget, QTreeWidget {
+    background-color: #161b23;
+    alternate-background-color: #1b2129;
+    gridline-color: #262d38;
+    border: 1px solid #2c3340;
+}
+QHeaderView::section {
+    background-color: #232a35;
+    padding: 5px;
+    border: none;
+    border-bottom: 1px solid #2c3340;
+    font-weight: 600;
+    color: #9fb4cc;
+}
+QTableWidget::item:selected, QTreeWidget::item:selected { background-color: #2f6fb0; }
+
+QScrollBar:vertical {
+    background: #1b2028; width: 11px; margin: 0;
+}
+QScrollBar::handle:vertical {
+    background: #384258; border-radius: 4px; min-height: 24px;
+}
+QScrollBar::handle:vertical:hover { background: #4a5b78; }
+QScrollBar:horizontal {
+    background: #1b2028; height: 11px; margin: 0;
+}
+QScrollBar::handle:horizontal {
+    background: #384258; border-radius: 4px; min-width: 24px;
+}
+
+QProgressBar {
+    background-color: #161b23;
+    border: 1px solid #2c3340;
+    border-radius: 3px;
+    text-align: center;
+}
+QProgressBar::chunk { background-color: #2f6fb0; }
+
+QToolTip {
+    background-color: #232a35;
+    color: #d8dee9;
+    border: 1px solid #3a82c9;
+    padding: 4px;
+}
+
+QLabel#sectionLabel { color: #6f7c91; font-weight: 600; letter-spacing: 0.5px; }
+QLabel#statusOk { color: #6fbf73; }
+QLabel#statusWarn { color: #d8ab4c; }
+QLabel#statusError { color: #d9695f; }
+QLabel#valueLabel { color: #eef2f7; font-weight: 600; }
