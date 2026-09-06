@@ -91,8 +91,18 @@ def theoretical_curve_px(signal_shape, zero_px, E_field, rotation_deg, Z: int, A
     h, w = signal_shape
     x0, y0 = float(zero_px[0]), float(zero_px[1])
     x_arr = np.arange(w, dtype=float)
-    y_th = parabola_y_px(x_arr, x0, y0, Z, A, E_field, geom, trace_direction)
-    valid = (np.abs(x_arr - x0) > 5) & (y_th >= 0) & (y_th < h)
+
+    # Only x-values on the physically correct side of x0 for this branch
+    # may ever be evaluated -- restricting this up front removes the
+    # wrong-side "flat line at y0" artifact at its source instead of
+    # relying on parabola_y_px's displacement clamp to filter it out.
+    side_ok = (x_arr < x0) if trace_direction == "LEFT" else (x_arr > x0)
+
+    y_th = np.full_like(x_arr, np.nan)
+    if np.any(side_ok):
+        y_th[side_ok] = parabola_y_px(x_arr[side_ok], x0, y0, Z, A, E_field, geom, trace_direction)
+
+    valid = side_ok & (np.abs(x_arr - x0) > 5) & (y_th >= 0) & (y_th < h)
     x_curve, y_curve = x_arr[valid], y_th[valid]
     x_curve, y_curve = rotate_points_about(x_curve, y_curve, x0, y0, rotation_deg)
     inside = (x_curve >= 0) & (x_curve < w) & (y_curve >= 0) & (y_curve < h)

@@ -620,74 +620,192 @@ class MainWindow(QtWidgets.QMainWindow):
     def _refresh_overlays(self):
         s = self.session
         zp = s.zero_point
-        self.image_viewer.set_zero_marker(zp.x if zp else None, zp.y if zp else None,
-                                           visible=self._overlay_visible["zero"] and zp is not None)
+        self.image_viewer.set_zero_marker(
+            zp.x if zp else None,
+            zp.y if zp else None,
+            visible=self._overlay_visible["zero"] and zp is not None
+        )
 
         # Refinement points (debug only -- never part of the final figure;
         # hidden by default, see __init__).
         ridge = s.ridge
         self.image_viewer.set_ridge_points(
-            ridge.x if ridge else None, ridge.y if ridge else None,
-            visible=self._overlay_visible["ridge"] and ridge is not None and len(ridge) > 0)
+            ridge.x if ridge else None,
+            ridge.y if ridge else None,
+            visible=self._overlay_visible["ridge"]
+            and ridge is not None
+            and len(ridge) > 0
+        )
 
         fit = s.fit
         if fit is not None and fit.success and s.signal is not None:
             x_curve, y_curve = theoretical_curve_px(
-                s.signal.shape, (fit.x0, fit.y0), fit.E_field, fit.rotation_deg, 1, 1,
-                s.params.geometry, fit.direction or "RIGHT")
+                s.signal.shape,
+                (fit.x0, fit.y0),
+                fit.E_field,
+                fit.rotation_deg,
+                1,
+                1,
+                s.params.geometry,
+                fit.direction or "RIGHT"
+            )
 
             h_label = _h_plus_label(s.params.species)
-            style = self.params_panel.get_species_style(h_label) if h_label else SpeciesStyle()
+            style = (
+                self.params_panel.get_species_style(h_label)
+                if h_label else SpeciesStyle()
+            )
+
             if not style.color:
-                style = SpeciesStyle(**{**style.__dict__, "color": "#e9c341"})
+                style = SpeciesStyle(**{
+                    **style.__dict__,
+                    "color": "#e9c341"
+                })
+
             if h_label not in (s.params.species.styles or {}):
                 # No explicit user override yet -- use the proton-appropriate
                 # default (thicker, solid) rather than the thin dashed
                 # default other species get.
-                style = SpeciesStyle(**{**style.__dict__,
-                                         "line_width": style.line_width or 2.8,
-                                         "line_style": "solid"})
+                style = SpeciesStyle(**{
+                    **style.__dict__,
+                    "line_width": style.line_width or 2.8,
+                    "line_style": "solid"
+                })
 
-            xc, yc = clip_curve(x_curve, y_curve, style.x_min, style.x_max)
-            label_pos = resolve_label_anchor(xc, yc, style) if style.label_visible else None
+            xc, yc = clip_curve(
+                x_curve,
+                y_curve,
+                style.x_min,
+                style.x_max
+            )
+
+            label_pos = (
+                resolve_label_anchor(
+                    xc,
+                    yc,
+                    style,
+                    trace_direction=fit.direction or "RIGHT"
+                )
+                if style.label_visible else None
+            )
+
             self.image_viewer.set_fit_curve(
-                xc, yc, visible=self._overlay_visible["fit"], color=style.color,
-                line_width=style.line_width, line_style=style.line_style,
-                label_text=label_text_for(h_label or "H\u207a", style),
-                label_pos=label_pos, label_visible=style.label_visible)
+                xc,
+                yc,
+                visible=self._overlay_visible["fit"],
+                color=style.color,
+                line_width=style.line_width,
+                line_style=style.line_style,
+                label_text=label_text_for(
+                    h_label or "H\u207a",
+                    style
+                ),
+                label_pos=label_pos,
+                label_visible=style.label_visible
+            )
         else:
-            self.image_viewer.set_fit_curve(None, None, visible=False)
+            self.image_viewer.set_fit_curve(
+                None,
+                None,
+                visible=False
+            )
 
         self._refresh_species_overlay()
 
+
     def _refresh_species_overlay(self):
         s = self.session
-        if s.fit is None or not s.fit.success or not s.species_scores or s.signal is None:
-            self.image_viewer.set_species_curves([], visible=False)
+
+        if (
+            s.fit is None
+            or not s.fit.success
+            or not s.species_scores
+            or s.signal is None
+        ):
+            self.image_viewer.set_species_curves(
+                [],
+                visible=False
+            )
             return
+
         visible_labels = self.species_panel.visible_labels()
-        top3 = {d.label for d in sorted(s.species_scores, key=lambda d: d.rank)[:3] if d.score > 0}
+
+        top3 = {
+            d.label
+            for d in sorted(
+                s.species_scores,
+                key=lambda d: d.rank
+            )[:3]
+            if d.score > 0
+        }
+
         auto_colors = species_color_map(s.params.species)
         curves = []
+
         for d in s.species_scores:
             if d.label not in visible_labels:
                 continue
-            x_curve, y_curve = theoretical_curve_px(
-                s.signal.shape, (s.fit.x0, s.fit.y0), s.fit.E_field, s.fit.rotation_deg, d.Z, d.A,
-                s.params.geometry, s.fit.direction or "RIGHT")
 
-            default_width, default_style = (3.0, "solid") if d.label in top3 else (1.2, "dashed")
-            style = resolve_species_style(d.label, s.params.species, auto_colors,
-                                           default_width, default_style)
-            xc, yc = clip_curve(x_curve, y_curve, style.x_min, style.x_max)
+            x_curve, y_curve = theoretical_curve_px(
+                s.signal.shape,
+                (s.fit.x0, s.fit.y0),
+                s.fit.E_field,
+                s.fit.rotation_deg,
+                d.Z,
+                d.A,
+                s.params.geometry,
+                s.fit.direction or "RIGHT"
+            )
+
+            default_width, default_style = (
+                (3.0, "solid")
+                if d.label in top3
+                else (1.2, "dashed")
+            )
+
+            style = resolve_species_style(
+                d.label,
+                s.params.species,
+                auto_colors,
+                default_width,
+                default_style
+            )
+
+            xc, yc = clip_curve(
+                x_curve,
+                y_curve,
+                style.x_min,
+                style.x_max
+            )
+
             if len(xc) < 2:
                 continue
-            label_pos = resolve_label_anchor(xc, yc, style) if style.label_visible else None
+
+            label_pos = (
+                resolve_label_anchor(
+                    xc,
+                    yc,
+                    style,
+                    trace_direction=s.fit.direction or "RIGHT"
+                )
+                if style.label_visible else None
+            )
+
             curves.append(dict(
-                x=xc, y=yc, color=style.color, line_width=style.line_width,
-                line_style=style.line_style, label=f"{d.rank}. {label_text_for(d.label, style)}",
-                label_pos=label_pos, label_visible=style.label_visible))
-        self.image_viewer.set_species_curves(curves, visible=self._overlay_visible["species"])
+                x=xc,
+                y=yc,
+                color=style.color,
+                line_width=style.line_width,
+                line_style=style.line_style,
+                label=label_text_for(d.label, style),
+                label_pos=label_pos,
+                label_visible=style.label_visible
+            ))
+
+        self.image_viewer.set_species_curves(
+            curves,
+            visible=self._overlay_visible["species"]
+        )
 
     # =====================================================================
     # Per-species curve style editor (V3)

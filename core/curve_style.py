@@ -58,17 +58,39 @@ def clip_curve(x_curve: np.ndarray, y_curve: np.ndarray, x_min: Optional[float],
     return x_curve[mask], y_curve[mask]
 
 
-def resolve_label_anchor(x_curve: np.ndarray, y_curve: np.ndarray, style: SpeciesStyle
-                          ) -> Optional[Tuple[float, float]]:
-    """Returns (anchor_x, anchor_y) in pixel coordinates, or None if there
-    is no visible curve to anchor a label to (and manual positioning was
-    not requested)."""
-    if not style.auto_label_position:
-        return float(style.label_x), float(style.label_y)
-    if len(x_curve) == 0:
+def resolve_label_anchor(xc: np.ndarray, yc: np.ndarray, style: SpeciesStyle,
+                          trace_direction: str = "RIGHT"):
+    """Anchor point for a curve's label.
+
+    Manual mode (auto_label_position=False): the user's explicit
+    (label_x, label_y), unchanged regardless of direction.
+
+    Auto mode: defaults to the FAR end of the curve relative to the zero
+    point -- the right-most point for a RIGHT-going curve, the left-most
+    point for a LEFT-going curve -- instead of always picking the array's
+    last element (which, since curve arrays are always stored in
+    ascending-x order regardless of direction, previously meant "far end"
+    for RIGHT curves but "near end, right next to the zero point" for
+    LEFT curves -- i.e. LEFT curves always got right-side labels).
+
+    label_dx is interpreted as a magnitude "push further away from the
+    zero point along the curve", so a positive label_dx still visually
+    pushes the label outward (leftward for LEFT curves, rightward for
+    RIGHT curves) without the user needing to flip its sign themselves.
+    """
+    if len(xc) == 0:
         return None
-    idx = int(np.argmax(x_curve))   # right-most end of the visible curve
-    return float(x_curve[idx]) + style.label_dx, float(y_curve[idx]) + style.label_dy
+    if not style.auto_label_position:
+        return (style.label_x, style.label_y)
+
+    if trace_direction == "LEFT":
+        anchor_x, anchor_y = float(xc[0]), float(yc[0])
+        dx_signed = -abs(style.label_dx)
+    else:
+        anchor_x, anchor_y = float(xc[-1]), float(yc[-1])
+        dx_signed = abs(style.label_dx)
+
+    return (anchor_x + dx_signed, anchor_y + style.label_dy)
 
 
 def label_text_for(label: str, style: SpeciesStyle) -> str:
