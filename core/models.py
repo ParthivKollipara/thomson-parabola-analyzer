@@ -99,6 +99,8 @@ class FitSettings:
     loss: str = "soft_l1"
     f_scale: float = 2.0
     max_nfev: int = 20000
+    mode: str = "optimize_e"            # "optimize_e" | "fixed_e"
+    fixed_e_field_value: float = 1.0e5  # V/m, used only when mode == "fixed_e"
 
 
 # =============================================================================
@@ -239,7 +241,8 @@ class ProtonSearchSettings:
 
     refine_enabled: bool = True          # sub-pixel local centroid refinement
     refine_half_window_px: int = 8       # refinement is ALONG the winning curve only
-
+    mode: str = "optimize_e"            # "optimize_e" | "fixed_e"
+    fixed_e_field_value: float = 1.0e5  # V/m, used only when mode == "fixed_e"
 
 @dataclass
 class ProtonSearchResult:

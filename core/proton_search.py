@@ -75,8 +75,11 @@ def search_proton_candidate(signal: np.ndarray, zero_px, geom: GeometryParameter
         return dict(direction=direction, E=E, rot=rot, **metrics)
 
     # -- coarse grid --
-    e_grid = np.logspace(np.log10(settings.e_search_min), np.log10(settings.e_search_max),
-                          settings.e_search_steps)
+    if settings.mode == "fixed_e":
+        e_grid = np.array([settings.fixed_e_field_value])
+    else:
+        e_grid = np.logspace(np.log10(settings.e_search_min), np.log10(settings.e_search_max),
+                              settings.e_search_steps)
     rot_grid = np.linspace(-settings.rotation_search_max_deg, settings.rotation_search_max_deg,
                             settings.rotation_search_steps)
 
@@ -106,9 +109,12 @@ def search_proton_candidate(signal: np.ndarray, zero_px, geom: GeometryParameter
             f"mean SNR={best['mean_snr']:.2f}")
 
     # -- local refinement pass: finer grid around the coarse winner --
-    e_fine = np.logspace(np.log10(max(best["E"] / 3.0, settings.e_search_min)),
-                          np.log10(min(best["E"] * 3.0, settings.e_search_max)),
-                          settings.local_refine_steps)
+    if settings.mode == "fixed_e":
+        e_fine = np.array([settings.fixed_e_field_value])
+    else:
+        e_fine = np.logspace(np.log10(max(best["E"] / 3.0, settings.e_search_min)),
+                              np.log10(min(best["E"] * 3.0, settings.e_search_max)),
+                              settings.local_refine_steps)
     rot_span = (2 * settings.rotation_search_max_deg) / max(settings.rotation_search_steps - 1, 1)
     rot_fine = np.linspace(best["rot"] - rot_span, best["rot"] + rot_span,
                             settings.local_refine_steps)

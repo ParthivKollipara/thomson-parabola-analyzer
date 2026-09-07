@@ -156,21 +156,36 @@ def fit_final_proton(x_meas: np.ndarray, y_meas: np.ndarray, weights: np.ndarray
     e0 = float(np.clip(e0, settings.e_field_bounds[0], settings.e_field_bounds[1]))
     rot0 = float(np.clip(rotation_initial_deg, -settings.rotation_max_deg,
                           settings.rotation_max_deg))
-    # *** ZERO POINT LOCK ***
-    # x0_guess/y0_guess (the detected zero) are used as FIXED constants for
-    # the entire fit -- they are never added to the optimization vector, so
-    # no later step (rotation search, E-field fit) can move them.
+    # *** ZERO POINT LOCK *** (unchanged) -- x0_guess/y0_guess are fixed
+    # constants for the entire fit, never part of the optimization vector.
     xc, yc = x0_guess, y0_guess
 
-    def residuals(params):
-        E_field, theta_deg = params
-        xr, yr = rotate_points_about(x_meas, y_meas, xc, yc, -theta_deg)
-        y_model = parabola_y_px(xr, xc, yc, 1, 1, E_field, geom, trace_direction)
-        return (yr - y_model) * w_sqrt
+    # *** NEW: E-field mode branch ***
+    # "fixed_e": E is held at settings.fixed_e_field_value and only
+    # rotation is fit. "optimize_e" (default): unchanged existing
+    # behavior -- both E_field and rotation are fit.
+    if settings.mode == "fixed_e":
+        E_fixed = float(settings.fixed_e_field_value)
 
-    p0 = [e0, rot0]
-    lower = [settings.e_field_bounds[0], -settings.rotation_max_deg]
-    upper = [settings.e_field_bounds[1], settings.rotation_max_deg]
+        def residuals(params):
+            (theta_deg,) = params
+            xr, yr = rotate_points_about(x_meas, y_meas, xc, yc, -theta_deg)
+            y_model = parabola_y_px(xr, xc, yc, 1, 1, E_fixed, geom, trace_direction)
+            return (yr - y_model) * w_sqrt
+
+        p0 = [rot0]
+        lower = [-settings.rotation_max_deg]
+        upper = [settings.rotation_max_deg]
+    else:
+        def residuals(params):
+            E_field, theta_deg = params
+            xr, yr = rotate_points_about(x_meas, y_meas, xc, yc, -theta_deg)
+            y_model = parabola_y_px(xr, xc, yc, 1, 1, E_field, geom, trace_direction)
+            return (yr - y_model) * w_sqrt
+
+        p0 = [e0, rot0]
+        lower = [settings.e_field_bounds[0], -settings.rotation_max_deg]
+        upper = [settings.e_field_bounds[1], settings.rotation_max_deg]
 
     try:
         result = least_squares(residuals, p0, bounds=(lower, upper), loss=settings.loss,
@@ -184,7 +199,11 @@ def fit_final_proton(x_meas: np.ndarray, y_meas: np.ndarray, weights: np.ndarray
                           direction=trace_direction,
                           failure_reason="Nonlinear least-squares did not converge.")
 
-    E_field, theta_deg = result.x
+    if settings.mode == "fixed_e":
+        (theta_deg,) = result.x
+        E_field = E_fixed
+    else:
+        E_field, theta_deg = result.x
 
     xr, yr = rotate_points_about(x_meas, y_meas, xc, yc, -theta_deg)
     y_model = parabola_y_px(xr, xc, yc, 1, 1, E_field, geom, trace_direction)

@@ -168,13 +168,25 @@ class ParametersPanel(QtWidgets.QWidget):
         grp_fit = QtWidgets.QGroupBox("Final Proton Fit")
         fv = QtWidgets.QVBoxLayout(grp_fit)
         fit_note = QtWidgets.QLabel(
-            "The final nonlinear fit always refines E-field, rotation, and a small "
-            "zero-point correction together (bounded by \u201cZero search range\u201d "
-            "in Advanced \u2192 Joint Fit). A fit that does not converge is reported "
-            "as FAILED, not silently replaced with a guessed E-field.")
+            "\u201cOptimize E-field\u201d fits E-field and rotation from the image (B is "
+            "fixed -- see Advanced \u2192 Geometry). \u201cFixed E && B\u201d instead holds "
+            "both at exactly the values you set and only fits rotation (a detector/scan "
+            "alignment fact) -- the curve shown is then the pure theoretical parabola. "
+            "The zero point is always locked to what Detect Zero found. A fit that does "
+            "not converge is reported as FAILED, not silently replaced with a guessed "
+            "E-field.")
         fit_note.setWordWrap(True)
         fit_note.setStyleSheet("color:#6f7c91; font-size: 11px;")
         fv.addWidget(fit_note)
+        self.fit_mode_combo = QtWidgets.QComboBox()
+        self.fit_mode_combo.addItems(["Optimize E-field (fit)", "Fixed E && B (theoretical)"])
+        fv.addWidget(_row("Fit mode", self.fit_mode_combo))
+
+        self.fixed_e_spin = _dspin(1.0, 1e9, 0, 1000.0, 1.0e5, "V/m")
+        self.fixed_e_spin.setEnabled(False)
+        fv.addWidget(_row("Fixed E field", self.fixed_e_spin))
+        self.fit_mode_combo.currentIndexChanged.connect(
+            lambda i: self.fixed_e_spin.setEnabled(i == 1))
         self.fit_btn = QtWidgets.QPushButton("Fit Proton Parabola")
         self.fit_btn.setObjectName("primaryAction")
         fv.addWidget(self.fit_btn)
@@ -508,6 +520,9 @@ class ParametersPanel(QtWidgets.QWidget):
         self.fit_loss_combo.setCurrentText(fit.loss)
         self.fit_f_scale.setValue(fit.f_scale)
         self.fit_max_nfev.setValue(fit.max_nfev)
+        self.fit_mode_combo.setCurrentIndex(1 if fit.mode == "fixed_e" else 0)
+        self.fixed_e_spin.setValue(fit.fixed_e_field_value)
+        self.fixed_e_spin.setEnabled(fit.mode == "fixed_e")
 
         spec = params.spectrum
         self.sp_trace_width.setValue(spec.trace_width_px)
@@ -566,6 +581,8 @@ class ParametersPanel(QtWidgets.QWidget):
             min_continuity=self.ps_min_continuity.value(),
             refine_enabled=self.ps_refine_enabled.isChecked(),
             refine_half_window_px=self.ps_refine_half_window.value(),
+            mode="fixed_e" if self.fit_mode_combo.currentIndex() == 1 else "optimize_e",
+            fixed_e_field_value=self.fixed_e_spin.value(),
         )
 
         fit = FitSettings(
@@ -577,6 +594,8 @@ class ParametersPanel(QtWidgets.QWidget):
             loss=self.fit_loss_combo.currentText(),
             f_scale=self.fit_f_scale.value(),
             max_nfev=self.fit_max_nfev.value(),
+            mode="fixed_e" if self.fit_mode_combo.currentIndex() == 1 else "optimize_e",
+            fixed_e_field_value=self.fixed_e_spin.value(),
         )
 
         spectrum = SpectrumSettings(
